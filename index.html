@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Cobrinha ABARAMA</title>
+
+<style>
+
+body{
+background:white;
+color:black;
+text-align:center;
+font-family:Arial;
+}
+
+canvas{
+background:white;
+border:3px solid black;
+margin-top:20px;
+}
+
+.menu{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:white;
+padding:30px;
+border:3px solid black;
+}
+
+button{
+padding:10px 20px;
+font-size:18px;
+cursor:pointer;
+margin-top:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🐍 Cobrinha ABARAMA</h1>
+
+<p id="score">Pontos: 0</p>
+<p id="record">Recorde: 0</p>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<div id="menu" class="menu">
+<h2>Jogar</h2>
+<button onclick="startGame()">Iniciar</button>
+</div>
+
+<div id="gameOver" class="menu" style="display:none">
+<h2>Game Over</h2>
+<p id="finalScore"></p>
+<button onclick="reiniciar()">Reiniciar</button>
+</div>
+
+<script>
+
+let canvas=document.getElementById("game")
+let ctx=canvas.getContext("2d")
+
+let snake
+let food
+
+let dx
+let dy
+
+let score
+let record=localStorage.getItem("record") || 0
+
+let running=false
+
+// sons
+let eatSound = new Audio("https://actions.google.com/sounds/v1/cartoon/pop.ogg")
+let gameOverSound = new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg")
+let startSound = new Audio("https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg")
+
+document.getElementById("record").innerText="Recorde: "+record
+
+document.addEventListener("keydown",control)
+
+function startGame(){
+
+startSound.play()
+
+document.getElementById("menu").style.display="none"
+
+snake=[
+{x:200,y:200},
+{x:180,y:200},
+{x:160,y:200}
+]
+
+food={x:100,y:100}
+
+dx=20
+dy=0
+
+score=0
+running=true
+
+}
+
+function control(e){
+
+if(!running)return
+
+if(e.key=="ArrowUp" && dy==0){dx=0;dy=-20}
+if(e.key=="ArrowDown" && dy==0){dx=0;dy=20}
+if(e.key=="ArrowLeft" && dx==0){dx=-20;dy=0}
+if(e.key=="ArrowRight" && dx==0){dx=20;dy=0}
+
+}
+
+function game(){
+
+if(!running)return
+
+ctx.clearRect(0,0,400,400)
+
+let head={
+x:snake[0].x+dx,
+y:snake[0].y+dy
+}
+
+if(head.x<0){head.x=380}
+if(head.x>=400){head.x=0}
+if(head.y<0){head.y=380}
+if(head.y>=400){head.y=0}
+
+for(let i=0;i<snake.length;i++){
+if(head.x==snake[i].x && head.y==snake[i].y){
+gameOver()
+return
+}
+}
+
+snake.unshift(head)
+
+if(head.x==food.x && head.y==food.y){
+
+eatSound.play()
+
+score++
+document.getElementById("score").innerText="Pontos: "+score
+
+food={
+x:Math.floor(Math.random()*20)*20,
+y:Math.floor(Math.random()*20)*20
+}
+
+}else{
+snake.pop()
+}
+
+drawApple()
+drawSnake()
+
+}
+
+function drawSnake(){
+
+ctx.lineWidth=18
+ctx.lineCap="round"
+ctx.lineJoin="round"
+ctx.strokeStyle="#2ecc71"
+
+ctx.beginPath()
+
+for(let i=0;i<snake.length;i++){
+
+let part=snake[i]
+
+if(i==0){
+
+ctx.moveTo(part.x+10,part.y+10)
+
+}else{
+
+let prev=snake[i-1]
+
+let distX=Math.abs(part.x-prev.x)
+let distY=Math.abs(part.y-prev.y)
+
+if(distX>40 || distY>40){
+ctx.moveTo(part.x+10,part.y+10)
+}else{
+ctx.lineTo(part.x+10,part.y+10)
+}
+
+}
+
+}
+
+ctx.stroke()
+
+let head=snake[0]
+
+ctx.fillStyle="#2ecc71"
+
+ctx.beginPath()
+ctx.arc(head.x+10,head.y+10,10,0,Math.PI*2)
+ctx.fill()
+
+ctx.fillStyle="white"
+
+ctx.beginPath()
+ctx.arc(head.x+5,head.y+6,4,0,Math.PI*2)
+ctx.fill()
+
+ctx.beginPath()
+ctx.arc(head.x+15,head.y+6,4,0,Math.PI*2)
+ctx.fill()
+
+ctx.fillStyle="black"
+
+ctx.beginPath()
+ctx.arc(head.x+5,head.y+6,2,0,Math.PI*2)
+ctx.fill()
+
+ctx.beginPath()
+ctx.arc(head.x+15,head.y+6,2,0,Math.PI*2)
+ctx.fill()
+
+}
+
+function drawApple(){
+
+ctx.fillStyle="red"
+
+ctx.beginPath()
+ctx.arc(food.x+10,food.y+10,10,0,Math.PI*2)
+ctx.fill()
+
+ctx.fillStyle="#8B0000"
+
+ctx.beginPath()
+ctx.arc(food.x+7,food.y+7,3,0,Math.PI*2)
+ctx.fill()
+
+ctx.fillStyle="green"
+ctx.fillRect(food.x+9,food.y-4,3,6)
+
+}
+
+function gameOver(){
+
+gameOverSound.play()
+
+running=false
+
+document.getElementById("finalScore").innerText="Pontos: "+score
+
+if(score>record){
+
+record=score
+localStorage.setItem("record",record)
+document.getElementById("record").innerText="Recorde: "+record
+
+}
+
+document.getElementById("gameOver").style.display="block"
+
+}
+
+function reiniciar(){
+
+document.getElementById("gameOver").style.display="none"
+startGame()
+
+}
+
+setInterval(game,120)
+
+</script>
+
+</body>
+</html>
